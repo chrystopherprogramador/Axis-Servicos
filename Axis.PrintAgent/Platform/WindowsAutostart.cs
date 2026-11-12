@@ -12,6 +12,16 @@ internal static class WindowsAutostart
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string Value = "AxisPrintAgent";
 
+    public static void Remove()
+    {
+        try
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(RunKey, writable: true);
+            key?.DeleteValue(Value, throwOnMissingValue: false);
+        }
+        catch { }
+    }
+
     public static void EnsureRegistered()
     {
         try

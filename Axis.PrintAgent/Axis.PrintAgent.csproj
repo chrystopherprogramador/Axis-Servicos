@@ -19,7 +19,12 @@
 	<UseWindowsForms>true</UseWindowsForms>
 	<DefineConstants>$(DefineConstants);AXIS_WINFORMS</DefineConstants>
 	<RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+	<ApplicationIcon>Assets\axis.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)'=='net9.0-windows'">
+	<EmbeddedResource Include="Assets\axis.ico" LogicalName="axis.ico" />
+  </ItemGroup>
 
   <PropertyGroup Condition="'$(TargetFramework)'=='net9.0'">
 	<RuntimeIdentifiers>linux-x64;osx-x64;osx-arm64</RuntimeIdentifiers>
@@ -30,6 +35,10 @@
 	<PackageReference Include="Microsoft.Extensions.Hosting" Version="9.0.0" />
 	<PackageReference Include="Microsoft.Extensions.Http" Version="9.0.0" />
 	<PackageReference Include="Microsoft.Win32.Registry" Version="5.0.0" Condition="'$(OS)' == 'Windows_NT'" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)'=='net9.0-windows'">
+	<PackageReference Include="PDFtoImage" Version="5.1.1" />
   </ItemGroup>
 
   <ItemGroup>

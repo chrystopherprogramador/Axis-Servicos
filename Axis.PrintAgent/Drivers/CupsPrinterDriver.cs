@@ -41,6 +41,33 @@ internal sealed class CupsPrinterDriver : IPrinterDriver
         }
     }
 
+    public async Task ImprimirPdfAsync(string impressora, byte[] pdf, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(impressora))
+            throw new ArgumentException("Impressora obrigatoria.", nameof(impressora));
+        if (pdf is null || pdf.Length == 0)
+            throw new ArgumentException("PDF vazio.", nameof(pdf));
+
+        var tmp = Path.Combine(Path.GetTempPath(), $"axis-{Guid.NewGuid():N}.pdf");
+        await File.WriteAllBytesAsync(tmp, pdf, ct);
+        try
+        {
+            var psi = new ProcessStartInfo("lp", $"-d \"{impressora}\" \"{tmp}\"")
+            {
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+            using var p = Process.Start(psi)
+                ?? throw new InvalidOperationException("Nao foi possivel executar 'lp' (CUPS instalado?).");
+            await p.WaitForExitAsync(ct);
+            if (p.ExitCode != 0)
+                throw new InvalidOperationException($"Falha ao imprimir via CUPS: {await p.StandardError.ReadToEndAsync(ct)}");
+        }
+        finally { try { File.Delete(tmp); } catch { /* temp */ } }
+    }
+
     public async Task ImprimirRawAsync(string impressora, byte[] dados, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(impressora))

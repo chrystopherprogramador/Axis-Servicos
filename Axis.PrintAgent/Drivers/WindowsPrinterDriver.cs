@@ -33,6 +33,59 @@ internal sealed class WindowsPrinterDriver : IPrinterDriver
         return list.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).ToList();
     }
 
+    public Task ImprimirPdfAsync(string impressora, byte[] pdf, CancellationToken ct)
+    {
+#if AXIS_WINFORMS
+        if (string.IsNullOrWhiteSpace(impressora))
+            throw new ArgumentException("Impressora obrigatoria.", nameof(impressora));
+        if (pdf is null || pdf.Length == 0)
+            throw new ArgumentException("PDF vazio.", nameof(pdf));
+
+        const int dpi = 203;
+        // Renderiza cada pagina do PDF em bitmap e imprime pelo driver da impressora (funciona com termicas e comuns).
+        var paginas = new List<System.Drawing.Image>();
+        try
+        {
+            using var ms = new MemoryStream(pdf);
+            foreach (var bmp in PDFtoImage.Conversion.ToImages(ms, options: new PDFtoImage.RenderOptions(Dpi: dpi, WithAspectRatio: true)))
+            {
+                using (bmp)
+                using (var data = bmp.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100))
+                    paginas.Add(System.Drawing.Image.FromStream(new MemoryStream(data.ToArray())));
+            }
+            if (paginas.Count == 0) throw new InvalidOperationException("PDF sem paginas.");
+
+            var indice = 0;
+            using var doc = new System.Drawing.Printing.PrintDocument();
+            doc.PrinterSettings.PrinterName = impressora;
+            if (!doc.PrinterSettings.IsValid)
+                throw new InvalidOperationException($"Impressora '{impressora}' nao encontrada.");
+            doc.DocumentName = "Axis";
+            doc.PrintController = new System.Drawing.Printing.StandardPrintController();
+            doc.OriginAtMargins = false;
+            doc.DefaultPageSettings.Margins = new System.Drawing.Printing.Margins(0, 0, 0, 0);
+            doc.QueryPageSettings += (_, e) =>
+            {
+                var img = paginas[indice];
+                e.PageSettings.PaperSize = new System.Drawing.Printing.PaperSize("Axis",
+                    (int)Math.Round(img.Width * 100.0 / dpi), (int)Math.Round(img.Height * 100.0 / dpi));
+            };
+            doc.PrintPage += (_, e) =>
+            {
+                var img = paginas[indice];
+                e.Graphics!.DrawImage(img, 0, 0, (float)(img.Width * 100.0 / dpi), (float)(img.Height * 100.0 / dpi));
+                indice++;
+                e.HasMorePages = indice < paginas.Count;
+            };
+            doc.Print();
+        }
+        finally { foreach (var p in paginas) p.Dispose(); }
+        return Task.CompletedTask;
+#else
+        throw new PlatformNotSupportedException("Impressao de PDF no Windows requer o build net9.0-windows.");
+#endif
+    }
+
     public Task ImprimirRawAsync(string impressora, byte[] dados, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(impressora))

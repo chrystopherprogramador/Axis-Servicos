@@ -18,6 +18,8 @@ public sealed class AgentConnection : IAsyncDisposable
     private readonly ILogger<AgentConnection> _log;
     private HubConnection? _hub;
 
+    public bool Conectado => _hub?.State == HubConnectionState.Connected;
+
     public AgentConnection(AgentConfig config, IPrinterDriver driver, ILogger<AgentConnection> log)
     {
         _config = config; _driver = driver; _log = log;
@@ -87,6 +89,22 @@ public sealed class AgentConnection : IAsyncDisposable
             catch (Exception ex)
             {
                 _log.LogError(ex, "Falha no job {Id}", jobId);
+                return new JobResult(jobId, false, ex.Message);
+            }
+        });
+
+        _hub.On("ImprimirPdf", async (string jobId, string impressora, string pdfBase64) =>
+        {
+            try
+            {
+                var bytes = Convert.FromBase64String(pdfBase64);
+                await _driver.ImprimirPdfAsync(impressora, bytes, ct);
+                _log.LogInformation("Job PDF {Id} impresso em {Imp} ({Bytes}b)", jobId, impressora, bytes.Length);
+                return new JobResult(jobId, true, null);
+            }
+            catch (Exception ex)
+            {
+                _log.LogError(ex, "Falha no job PDF {Id}", jobId);
                 return new JobResult(jobId, false, ex.Message);
             }
         });

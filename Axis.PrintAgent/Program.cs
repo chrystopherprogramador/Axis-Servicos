@@ -72,5 +72,22 @@ if (!OperatingSystem.IsWindows())
 }
 
 var host = builder.Build();
+
+#if AXIS_WINFORMS
+if (OperatingSystem.IsWindows() && !modoConsole)
+{
+    // Ícone na bandeja: o host roda em segundo plano e o loop de mensagens fica em uma thread STA.
+    await host.StartAsync();
+    var conexao = host.Services.GetRequiredService<AgentConnection>();
+    var cfg = host.Services.GetRequiredService<AgentConfig>();
+    var tray = new Thread(() => Axis.PrintAgent.UI.TrayHost.Run(conexao, cfg, () => host.StopAsync().GetAwaiter().GetResult()));
+    tray.SetApartmentState(ApartmentState.STA);
+    tray.Start();
+    tray.Join();
+    return 0;
+}
+#endif
+
+if (!OperatingSystem.IsWindows()) UnixAutostart.EnsureRegistered();
 await host.RunAsync();
 return 0;
