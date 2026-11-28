@@ -22,6 +22,13 @@ internal static class ConsoleVisibility
 
     private const int SW_HIDE = 0;
 
+    // Como WinExe nao tem console, anexa ao terminal de quem chamou (CLI pair/status/--console).
+    [SupportedOSPlatform("windows")]
+    public static void AttachParent() { try { AttachConsole(-1); } catch { } }
+
+    [DllImport("kernel32.dll")]
+    private static extern bool AttachConsole(int pid);
+
     [DllImport("kernel32.dll")]
     private static extern IntPtr GetConsoleWindow();
 

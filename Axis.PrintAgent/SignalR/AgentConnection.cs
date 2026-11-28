@@ -30,8 +30,9 @@ public sealed class AgentConnection : IAsyncDisposable
         // O hub valida o token via query string ?access_token=... (e não pelo header
         // Authorization), então enviamos das duas formas para garantir compatibilidade.
         var baseUrl = _config.ServerUrl.TrimEnd('/');
-        var token = Uri.EscapeDataString(_config.Token ?? string.Empty);
-        var hubUrl = $"{baseUrl}/hubs/print-agent?access_token={token}";
+        // O SignalR ja anexa ?access_token= sozinho (AccessTokenProvider). Repetir na URL
+        // duplicava o parametro ("tok,tok") e o hub recusava o token.
+        var hubUrl = $"{baseUrl}/hubs/print-agent";
         _log.LogInformation(
             "Conectando ao hub: {Url}/hubs/print-agent (tenant={Tenant})",
             baseUrl,

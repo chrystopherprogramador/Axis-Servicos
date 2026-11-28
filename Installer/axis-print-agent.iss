@@ -48,3 +48,67 @@ Filename: "{app}\axis-print-agent.exe"; Description: "Iniciar o Axis Print Agent
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM axis-print-agent.exe"; Flags: runhidden; RunOnceId: "KillAgent"
+
+[Code]
+var
+  PaginaTenant: TInputQueryWizardPage;
+
+function ConfigAgente(): String;
+begin
+  Result := ExpandConstant('{localappdata}\AxisPrintAgent\agent.json');
+end;
+
+function TenantSalvo(): String;
+var
+  Json: AnsiString;
+  P, Q: Integer;
+  S: String;
+begin
+  Result := '';
+  if not LoadStringFromFile(ConfigAgente(), Json) then Exit;
+  S := String(Json);
+  P := Pos('"tenant": "', S);
+  if P = 0 then Exit;
+  S := Copy(S, P + 11, Length(S));
+  Q := Pos('"', S);
+  if Q > 0 then Result := Lowercase(Copy(S, 1, Q - 1));
+end;
+
+procedure InitializeWizard;
+begin
+  PaginaTenant := CreateInputQueryPage(wpWelcome, 'Cliente Axis',
+    'Informe o subdominio do cliente',
+    'Ex.: se o Axis e acessado em https://padilha.websamos.com.br, digite: padilha');
+  PaginaTenant.Add('Subdominio (tenant):', False);
+  PaginaTenant.Values[0] := ExpandConstant('{param:TENANT|}');
+  if PaginaTenant.Values[0] = '' then PaginaTenant.Values[0] := TenantSalvo();
+end;
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+begin
+  Result := True;
+  if CurPageID = PaginaTenant.ID then
+  begin
+    PaginaTenant.Values[0] := Lowercase(Trim(PaginaTenant.Values[0]));
+    if PaginaTenant.Values[0] = '' then
+    begin
+      MsgBox('Informe o subdominio do cliente.', mbError, MB_OK);
+      Result := False;
+    end;
+  end;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Tenant, Json: String;
+  Atual: AnsiString;
+begin
+  if CurStep <> ssPostInstall then Exit;
+  Tenant := PaginaTenant.Values[0];
+  Json := '{"serverUrl": "https://' + Tenant + '.websamos.com.br", "tenant": "' + Tenant + '"}';
+  SaveStringToFile(ExpandConstant('{app}\agent.defaults.json'), Json, False);
+  // Pareamento antigo apontando para outro servidor (ex.: localhost) e descartado.
+  if LoadStringFromFile(ConfigAgente(), Atual) then
+    if (Pos('localhost', String(Atual)) > 0) or (Pos('"tenant": "' + Tenant + '"', Lowercase(String(Atual))) = 0) then
+      DeleteFile(ConfigAgente());
+end;

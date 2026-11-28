@@ -13,14 +13,19 @@ internal static class PairingCli
 {
     public static async Task<int> RunAsync(string[] args)
     {
-        if (args.Length < 3)
+        if (args.Length < 2)
         {
-            Console.Error.WriteLine("Uso: axis-print-agent pair <url-do-tenant> <codigo>");
-            Console.Error.WriteLine("Exemplo: axis-print-agent pair https://acme.axis.com.br AX-7K3M");
+            Console.Error.WriteLine("Uso: axis-print-agent pair [url-do-tenant] <codigo>");
+            Console.Error.WriteLine("Exemplo: axis-print-agent pair AX-ACME-7K3M  (usa https://acme.websamos.com.br)");
             return 2;
         }
-        var serverUrl = args[1].TrimEnd('/');
-        var codigo = args[2].Trim().ToUpperInvariant();
+        var codigo = args[^1].Trim().ToUpperInvariant();
+        var serverUrl = args.Length >= 3 ? args[1].TrimEnd('/') : AgentConfig.UrlDoTenant(AgentConfig.TenantDoCodigo(codigo));
+        if (string.IsNullOrEmpty(serverUrl))
+        {
+            Console.Error.WriteLine("Nao foi possivel descobrir o tenant pelo codigo. Informe a URL.");
+            return 2;
+        }
 
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
         var url = $"{serverUrl}/api/print-agent/pair/confirm";

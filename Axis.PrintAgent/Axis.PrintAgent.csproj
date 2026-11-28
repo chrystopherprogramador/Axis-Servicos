@@ -17,6 +17,7 @@
   <!-- RIDs por TFM: WinForms só faz sentido para Windows. -->
   <PropertyGroup Condition="'$(TargetFramework)'=='net9.0-windows'">
 	<UseWindowsForms>true</UseWindowsForms>
+	<OutputType>WinExe</OutputType>
 	<DefineConstants>$(DefineConstants);AXIS_WINFORMS</DefineConstants>
 	<RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
 	<ApplicationIcon>Assets\axis.ico</ApplicationIcon>

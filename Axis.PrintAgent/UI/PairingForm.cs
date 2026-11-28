@@ -48,7 +48,7 @@ public sealed class PairingForm : Form
         };
         var lblSub = new Label
         {
-            Text = "Cole o endereço do seu Axis e o código gerado em\nConfigurações ▸ Agentes de Impressão.",
+            Text = "Digite o codigo gerado no Axis em\nConfiguracoes > Agentes de Impressao.",
             ForeColor = SystemColors.GrayText,
             Location = new Point(pad, pad + 28),
             AutoSize = true
@@ -110,6 +110,13 @@ public sealed class PairingForm : Form
         };
         _lnkAbrir.LinkClicked += (_, _) => AbrirUrl();
 
+        // A URL sai do tenant do codigo (https://tenant.websamos.com.br); so aparece se o suporte precisar mudar.
+        lblUrl.Visible = false;
+        _txtUrl.Visible = false;
+        var lnkAvancado = new LinkLabel { Text = "Avancado", Location = new Point(ClientSize.Width - pad - 60, 270), AutoSize = true };
+        lnkAvancado.LinkClicked += (_, _) => { lblUrl.Visible = !lblUrl.Visible; _txtUrl.Visible = lblUrl.Visible; };
+        Controls.Add(lnkAvancado);
+
         Controls.AddRange(new Control[] {
             lblTitulo, lblSub,
             lblUrl, _txtUrl,
@@ -131,16 +138,20 @@ public sealed class PairingForm : Form
         _lblTenantDetectado.Text = string.IsNullOrEmpty(tenant)
             ? ""
             : $"Tenant detectado: {tenant}";
+
+        // Preenche a URL pelo tenant, exceto se o usuario digitou um endereco proprio.
+        if (!string.IsNullOrEmpty(tenant))
+        {
+            var atual = _txtUrl.Text?.Trim() ?? string.Empty;
+            var automatico = atual.Length == 0 || atual == "https://"
+                || atual.Contains("localhost", StringComparison.OrdinalIgnoreCase)
+                || atual.Contains("127.0.0.1")
+                || atual.EndsWith("." + AgentConfig.DominioPadrao, StringComparison.OrdinalIgnoreCase);
+            if (automatico) _txtUrl.Text = AgentConfig.UrlDoTenant(tenant);
+        }
     }
 
-    private static string ExtrairTenantDoCodigo(string? codigo)
-    {
-        if (string.IsNullOrWhiteSpace(codigo)) return string.Empty;
-        var partes = codigo.Trim().ToUpperInvariant().Split('-');
-        // AX-TENANT-XXXX
-        if (partes.Length == 3 && partes[0] == "AX") return partes[1];
-        return string.Empty;
-    }
+    private static string ExtrairTenantDoCodigo(string? codigo) => AgentConfig.TenantDoCodigo(codigo);
 
     private void AbrirUrl()
     {
@@ -162,6 +173,7 @@ public sealed class PairingForm : Form
         var url = _txtUrl.Text?.Trim().TrimEnd('/') ?? string.Empty;
         var codigo = (_txtCodigo.Text ?? string.Empty).Trim().ToUpperInvariant();
         var tenant = ExtrairTenantDoCodigo(codigo);
+        if (string.IsNullOrWhiteSpace(url) || url == "https://") url = AgentConfig.UrlDoTenant(tenant);
 
         if (string.IsNullOrWhiteSpace(url) || !(url.StartsWith("http://") || url.StartsWith("https://")))
         {

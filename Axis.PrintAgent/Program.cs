@@ -7,6 +7,9 @@ using Axis.PrintAgent.SignalR;
 
 // Subcomandos via CLI: "pair <url> <codigo>" e "status".
 // (Mantidos para troubleshooting / automação; a UX padrão é o formulário de pareamento.)
+if (OperatingSystem.IsWindows() && (args.Length > 0 || args.Any(a => a == "--console")))
+    ConsoleVisibility.AttachParent();
+
 if (args.Length > 0)
 {
     var cmd = args[0].ToLowerInvariant();

@@ -32,6 +32,8 @@ internal static class DefaultsLoader
             var alterado = false;
             if (string.IsNullOrWhiteSpace(existente.ServerUrl) && !string.IsNullOrWhiteSpace(defs.ServerUrl))
             { existente.ServerUrl = defs.ServerUrl.TrimEnd('/'); alterado = true; }
+            if (existente.ServerUrl.Contains("localhost", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(defs.Tenant))
+            { existente.ServerUrl = AgentConfig.UrlDoTenant(defs.Tenant); alterado = true; }
             if (string.IsNullOrWhiteSpace(existente.Tenant) && !string.IsNullOrWhiteSpace(defs.Tenant))
             { existente.Tenant = defs.Tenant; alterado = true; }
 

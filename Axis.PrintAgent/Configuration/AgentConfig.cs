@@ -29,6 +29,22 @@ public sealed class AgentConfig
     public bool Pareado => !string.IsNullOrWhiteSpace(ServerUrl)
                           && !string.IsNullOrWhiteSpace(Token);
 
+    public const string DominioPadrao = "websamos.com.br";
+
+    /// <summary>Endereco padrao do tenant: https://{tenant}.websamos.com.br</summary>
+    public static string UrlDoTenant(string tenant)
+        => string.IsNullOrWhiteSpace(tenant) ? string.Empty : $"https://{tenant.Trim().ToLowerInvariant()}.{DominioPadrao}";
+
+    /// <summary>Extrai o tenant de um codigo AX-{TENANT}-XXXX (o tenant pode conter hifens).</summary>
+    public static string TenantDoCodigo(string? codigo)
+    {
+        if (string.IsNullOrWhiteSpace(codigo)) return string.Empty;
+        var partes = codigo.Trim().ToUpperInvariant().Split('-');
+        if (partes.Length >= 3 && partes[0] == "AX")
+            return string.Join('-', partes.Skip(1).Take(partes.Length - 2));
+        return string.Empty;
+    }
+
     public static string GetConfigDirectory()
     {
         var baseDir = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
